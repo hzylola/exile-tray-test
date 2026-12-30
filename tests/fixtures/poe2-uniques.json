@@ -1,0 +1,29 @@
+{
+  "core": {
+    "primary": "divine",
+    "secondary": "chaos",
+    "rates": { "chaos": 28.28, "exalted": 303.1 }
+  },
+  "lines": [
+    {
+      "name": "Runeseeker's Call",
+      "baseType": "Runic Fork",
+      "itemId": "Runeseeker's Call Runic Fork",
+      "detailsId": "runeseekers-call-runic-fork",
+      "primaryValue": 345,
+      "corrupted": false,
+      "icon": "https://web.poecdn.com/example/runic.png",
+      "listingCount": 67
+    },
+    {
+      "name": "Runeseeker's Call",
+      "baseType": "Runemastered Runic Fork",
+      "itemId": "Runeseeker's Call Runemastered Runic Fork",
+      "detailsId": "runeseekers-call-runemastered-runic-fork",
+      "primaryValue": 330,
+      "corrupted": false,
+      "icon": "https://web.poecdn.com/example/runic.png",
+      "listingCount": 17
+    }
+  ]
+}

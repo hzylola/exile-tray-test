@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; img-src 'self' https://poe.ninja https://assets.poe.ninja https://web.poecdn.com data:; style-src 'self'; script-src 'self'"
+    />
+    <title>Exile Tray</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <header>
+      <h1>Exile Tray</h1>
+      <p class="disclaimer" id="disclaimer"></p>
+    </header>
+    <nav>
+      <button data-tab="status" class="active">Status</button>
+      <button data-tab="prices">Prices</button>
+      <button data-tab="options">Options</button>
+      <button data-tab="later">Rewards</button>
+    </nav>
+    <main>
+      <section id="status" class="tab active"></section>
+      <section id="prices" class="tab"></section>
+      <section id="options" class="tab"></section>
+      <section id="later" class="tab"></section>
+    </main>
+    <script type="module" src="./app.js"></script>
+  </body>
+</html>

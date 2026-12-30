@@ -1,0 +1,37 @@
+appId: local.exiletray.test
+productName: Exile Tray Test
+copyright: Exile Tray Test
+extraMetadata:
+  name: exile-tray-test
+  productName: Exile Tray Test
+  author: Exile Tray Test
+directories:
+  output: release
+files:
+  - dist/**/*
+  - package.json
+  - flavor.json
+  - flavors/test.json
+asar: false
+publish:
+  provider: github
+  owner: hzylola
+  repo: exile-tray-test
+  releaseType: release
+win:
+  executableName: Exile Tray Test
+  target:
+    - target: nsis
+      arch: [x64]
+    - target: portable
+      arch: [x64]
+    - target: zip
+      arch: [x64]
+  artifactName: ExileTrayTest-${version}-${os}-${arch}.${ext}
+nsis:
+  oneClick: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  shortcutName: Exile Tray Test
+portable:
+  artifactName: ExileTrayTest-${version}-portable.exe

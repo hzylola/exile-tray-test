@@ -1,0 +1,16 @@
+{
+  "id": "test",
+  "appId": "local.exiletray.test",
+  "productName": "Exile Tray Test",
+  "packageName": "exile-tray-test",
+  "executableName": "Exile Tray Test",
+  "userDataFolder": "exile-tray-test",
+  "setUserDataExplicitly": true,
+  "owner": "hzylola",
+  "repo": "exile-tray-test",
+  "artifactPrefix": "ExileTrayTest",
+  "updaterCacheDirName": "exile-tray-test-updater",
+  "shortcutName": "Exile Tray Test",
+  "loginItemName": "Exile Tray Test",
+  "copyright": "Exile Tray Test"
+}

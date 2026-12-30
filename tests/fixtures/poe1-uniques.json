@@ -1,0 +1,21 @@
+{
+  "lines": [
+    {
+      "name": "Kingmaker",
+      "baseType": "Despot Axe",
+      "links": 6,
+      "chaosValue": 35880,
+      "divineValue": 156,
+      "detailsId": "kingmaker-despot-axe-6l",
+      "icon": "https://web.poecdn.com/example/kingmaker.png"
+    },
+    {
+      "name": "Kingmaker",
+      "baseType": "Despot Axe",
+      "chaosValue": 5819,
+      "divineValue": 25.3,
+      "detailsId": "kingmaker-despot-axe",
+      "icon": "https://web.poecdn.com/example/kingmaker.png"
+    }
+  ]
+}

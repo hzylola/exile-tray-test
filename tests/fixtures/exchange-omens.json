@@ -1,0 +1,20 @@
+{
+  "core": {
+    "primary": "chaos",
+    "secondary": "divine",
+    "rates": { "divine": 0.004347 },
+    "items": [
+      { "id": "chaos", "name": "Chaos Orb", "image": "/gen/image/chaos.png" }
+    ]
+  },
+  "items": [
+    {
+      "id": "omen-of-adrenaline",
+      "name": "Omen of Adrenaline",
+      "image": "/gen/image/omen.png"
+    }
+  ],
+  "lines": [
+    { "id": "omen-of-adrenaline", "primaryValue": 0.2222 }
+  ]
+}

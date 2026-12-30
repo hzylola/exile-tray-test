@@ -1,0 +1,7 @@
+This folder contains a Windows x64 build of Tesseract OCR 5.5.5 and English language data.
+
+Tesseract is licensed under the Apache License 2.0. See LICENSE-tesseract.txt.
+Leptonica is licensed under the BSD 2-Clause license. See LICENSE-leptonica.txt.
+eng.traineddata comes from the tessdata_fast 4.1.0 English model.
+
+Exile Tray uses this program only to read reward text on this computer.

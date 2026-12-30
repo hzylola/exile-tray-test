@@ -1,0 +1,10 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "module": "ES2022",
+    "moduleResolution": "bundler",
+    "outDir": "dist/renderer",
+    "rootDir": "src/core"
+  },
+  "include": ["src/core/hotkey.ts", "src/core/optionsDraft.ts", "src/core/prices/displayCurrency.ts", "src/core/recommend.ts", "src/core/rumours.ts", "src/core/recognition/parseReward.ts"]
+}

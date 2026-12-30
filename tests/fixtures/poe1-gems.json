@@ -1,0 +1,28 @@
+{
+  "lines": [
+    {
+      "name": "Vaal Molten Shell",
+      "icon": "https://web.poecdn.com/example/VaalMoltenShell.png",
+      "variant": "21/23c",
+      "corrupted": true,
+      "gemLevel": 21,
+      "gemQuality": 23,
+      "chaosValue": 365771,
+      "divineValue": 1590,
+      "detailsId": "vaal-molten-shell-21-23c",
+      "listingCount": 2
+    },
+    {
+      "name": "Vaal Molten Shell",
+      "icon": "https://web.poecdn.com/example/VaalMoltenShell.png",
+      "variant": "20/20c",
+      "corrupted": true,
+      "gemLevel": 20,
+      "gemQuality": 20,
+      "chaosValue": 474.8,
+      "divineValue": 2.1,
+      "detailsId": "vaal-molten-shell-20-20c",
+      "listingCount": 8
+    }
+  ]
+}
