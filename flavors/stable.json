@@ -1,0 +1,16 @@
+{
+  "id": "stable",
+  "appId": "local.exiletray.helper",
+  "productName": "Exile Tray",
+  "packageName": "exile-tray",
+  "executableName": "Exile Tray",
+  "userDataFolder": null,
+  "setUserDataExplicitly": false,
+  "owner": "hzylola",
+  "repo": "exile-tray",
+  "artifactPrefix": "ExileTray",
+  "updaterCacheDirName": "exile-tray-updater",
+  "shortcutName": "Exile Tray",
+  "loginItemName": null,
+  "copyright": "Exile Tray"
+}

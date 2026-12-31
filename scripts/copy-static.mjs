@@ -1,5 +1,4 @@
-import { cpSync, existsSync, mkdirSync } from "node:fs";
-import { spawnSync } from "node:child_process";
+import { cpSync, mkdirSync, rmSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -15,17 +14,8 @@ for (const file of ["index.html", "overlay.html"]) {
   const html = readFileSync(path, "utf8").replaceAll("Exile Tray", appName);
   writeFileSync(path, html, "utf8");
 }
-const helper = join(root, "resources", "exile-capture.exe");
-const compiler = "x86_64-w64-mingw32-g++";
-if (!existsSync(helper)) {
-  const built = spawnSync(compiler, [
-    "-O2", "-std=c++17", "-static", "-static-libgcc", "-static-libstdc++",
-    "-o", helper, join(root, "native", "exile-capture.cpp"),
-    "-ld3d11", "-ldxgi", "-lole32", "-lruntimeobject", "-luuid", "-lgdi32", "-luser32", "-ldwmapi",
-  ], { stdio: "inherit" });
-  if (built.status !== 0) console.warn("The capture helper was not rebuilt. The Windows build needs resources/exile-capture.exe.");
-}
 cpSync(join(root, "resources"), join(root, "dist", "resources"), { recursive: true });
+rmSync(join(root, "dist", "resources", "exile-capture.exe"), { force: true });
 mkdirSync(join(root, "dist", "resources", "plugin-template"), { recursive: true });
 cpSync(join(root, "plugins", "example-hello"), join(root, "dist", "resources", "plugin-template"), { recursive: true });
 mkdirSync(join(root, "dist", "resources", "bundled-plugins"), { recursive: true });

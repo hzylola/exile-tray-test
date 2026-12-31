@@ -24,8 +24,6 @@ export interface AppSettings {
   altarsHotkey: string;
   debugHotkey: string;
   debugShot: boolean;
-  /** When true, watch and scans use the capture helper. Off by default, including upgrades. */
-  experimentalCapture: boolean;
   expeditionAutomatic: boolean;
   runeshapeAutomatic: boolean;
   logbookAutomatic: boolean;
@@ -54,7 +52,6 @@ export const DEFAULT_SETTINGS: AppSettings = {
   altarsHotkey: DEFAULT_ALTARS_HOTKEY,
   debugHotkey: DEFAULT_DEBUG_HOTKEY,
   debugShot: false,
-  experimentalCapture: false,
   expeditionAutomatic: true,
   runeshapeAutomatic: true,
   logbookAutomatic: true,
@@ -90,7 +87,7 @@ export function normalizeBaseUrl(url: string): string {
   return trimmed || DEFAULT_SETTINGS.ninjaBaseUrl;
 }
 
-export function sanitizeSettings(input: Partial<AppSettings> | null | undefined): AppSettings {
+export function sanitizeSettings(input: (Partial<AppSettings> & { experimentalCapture?: unknown }) | null | undefined): AppSettings {
   const source = input ?? {};
   const merged: AppSettings = { ...DEFAULT_SETTINGS, ...source };
   const checked = validateHotkey(String(merged.hotkey ?? ""));
@@ -109,7 +106,6 @@ export function sanitizeSettings(input: Partial<AppSettings> | null | undefined)
     altarsHotkey: altarsChecked.ok && altarsChecked.hotkey ? altarsChecked.hotkey : DEFAULT_ALTARS_HOTKEY,
     debugHotkey: debugChecked.ok && debugChecked.hotkey ? debugChecked.hotkey : DEFAULT_DEBUG_HOTKEY,
     debugShot: Boolean(merged.debugShot),
-    experimentalCapture: source.experimentalCapture === true,
     runeshapeAutomatic: source.runeshapeAutomatic ?? source.expeditionAutomatic !== false,
     logbookAutomatic: source.logbookAutomatic ?? source.expeditionAutomatic !== false,
     expeditionAutomatic: (source.runeshapeAutomatic ?? source.expeditionAutomatic !== false) || (source.logbookAutomatic ?? source.expeditionAutomatic !== false),

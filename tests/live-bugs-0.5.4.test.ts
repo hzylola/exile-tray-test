@@ -339,14 +339,14 @@ describe("0.5.4 watch rules", () => {
     expect(packed.includes(Buffer.from("checks.log"))).toBe(true);
   });
 
-  it("ships a capture helper that never calls PrintWindow", () => {
-    const source = readFileSync(new URL("../native/exile-capture.cpp", import.meta.url), "utf8");
-    expect(source).toContain("CreateForWindow");
-    expect(source).toContain("CreateFreeThreaded");
-    expect(source).not.toContain("PrintWindow(");
-    expect(existsSync(new URL("../resources/exile-capture.exe", import.meta.url))).toBe(true);
+  it("keeps the parked capture helper out of the app and uses the safe capture", () => {
+    expect(existsSync(new URL("../parked/experimental-capture/native/exile-capture.cpp", import.meta.url))).toBe(true);
+    expect(existsSync(new URL("../native/exile-capture.cpp", import.meta.url))).toBe(false);
+    expect(existsSync(new URL("../resources/exile-capture.exe", import.meta.url))).toBe(false);
     const main = readFileSync(new URL("../src/main/index.ts", import.meta.url), "utf8");
-    expect(main).not.toContain("PrintWindow");
+    expect(main).toContain("windowsHost.capture");
+    expect(main).not.toContain("captureClient");
+    expect(main).not.toContain("exile-capture");
     expect(main).not.toContain("holdAtlas");
     expect(main).toContain("CONFIRM_WAIT_MS");
   });

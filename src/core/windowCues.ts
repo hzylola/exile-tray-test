@@ -304,6 +304,8 @@ function mapClose(image: Raster, caption: GoldRun | null): Mark | null {
   return marks.find((mark) => {
     if (mark.red < 8) return false;
     if (mark.x / image.width < 0.54 || mark.x / image.width > 0.66) return false;
+    // The map close button sits in the top header. A lower red mark is scenery or zone text.
+    if (mark.y / image.height > 0.024) return false;
     // The map button is isolated. Combat red continues well past the mark.
     let nearby = 0;
     const reach = markSize(image) * 2;
@@ -449,4 +451,15 @@ export function favoursCues(image: Raster): CueHit {
   const hits = views(image).map(favoursOnView);
   const open = hits.find((hit) => hit.open);
   return open ?? { open: false, cues: [] };
+}
+
+/** Close button, FAVOURS banner, and the two tribute squares. */
+export function favoursConfirmed(image: Raster): boolean {
+  const hits = views(image).map(favoursOnView);
+  return hits.some((hit) => hit.open && hit.cues.includes("favours-banner") && hit.cues.includes("tribute-squares"));
+}
+
+/** WORLD plus its close button is the strong map. The other open rules are backups. */
+export function strongWorldMap(hit: CueHit): boolean {
+  return hit.open && hit.cues.includes("world") && hit.cues.includes("map-x");
 }

@@ -1,6 +1,6 @@
 import { cropRaster, Raster } from "./recognition/image.js";
 import { runeshapePresent } from "./router.js";
-import { favoursCues, probeFromParts, worldMapCues } from "./windowCues.js";
+import { favoursConfirmed, favoursCues, probeFromParts, strongWorldMap, worldMapCues } from "./windowCues.js";
 import { SavedArea } from "./calibration.js";
 
 export interface CheapTarget {
@@ -34,8 +34,9 @@ export function cheapTargetFromImage(
 ): CheapTarget {
   const top = cropRaster(image, { x: 0, y: 0, width: image.width, height: Math.max(8, Math.round(image.height * 0.12)) });
   const map = worldMapCues(probeFromParts(image.width, image.height, [{ image: top, x: 0, y: 0 }]));
-  if (map.open && flags.logbookAuto) return { target: "map", kind: "logbook", cues: map.cues.join(","), rect: null };
-  if (map.open) return { target: null, kind: "none", cues: map.cues.join(","), rect: null };
+  const favoursBeatMap = map.open && !strongWorldMap(map) && favoursConfirmed(image);
+  if (map.open && !favoursBeatMap && flags.logbookAuto) return { target: "map", kind: "logbook", cues: map.cues.join(","), rect: null };
+  if (map.open && !favoursBeatMap) return { target: null, kind: "none", cues: map.cues.join(","), rect: null };
 
   if (flags.runeshapeAuto) {
     const windowRect = calibration.expedition?.rect ?? {

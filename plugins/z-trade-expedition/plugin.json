@@ -1,7 +1,7 @@
 {
   "id": "z-trade-expedition",
   "name": "Z Trade: Expedition",
-  "version": "0.5.7",
+  "version": "0.5.8",
   "description": "Reads Runeshape Combinations and Uncharted Waters rumours, then shows cached prices and rumour ranks.",
   "apiVersion": 1,
   "entry": "index.cjs"

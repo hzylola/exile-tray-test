@@ -3,7 +3,6 @@ import { describe, expect, it } from "vitest";
 import { planAutoScan, autoDrawKind } from "../src/core/autoScanPath.js";
 import { classifyAutoResult, decideKeep } from "../src/core/autoOrchestrate.js";
 import { badgeFraction } from "../src/core/overlayPlace.js";
-import { CaptureFault, isCaptureFault, shortCaptureReason } from "../src/core/captureFault.js";
 import { migrateCalibration } from "../src/core/calibration.js";
 import {
   advanceAutoWatch,
@@ -262,15 +261,6 @@ describe("0.5.6 overlay, capture faults, and state shot", () => {
     expect(placed.y).toBeCloseTo(0.14, 5);
   });
 
-  it("treats helper crashes as capture faults and keeps the short reason", () => {
-    expect(isCaptureFault(new CaptureFault("CreateFreeThreaded failed"))).toBe(true);
-    expect(isCaptureFault(new CaptureFault("The requested rectangle could not be read"))).toBe(true);
-    expect(isCaptureFault(new CaptureFault("D3D11 device failed"))).toBe(true);
-    expect(isCaptureFault(new Error("The reward reader could not start."))).toBe(false);
-    expect(isCaptureFault("The capture helper exited with code 3221225477.")).toBe(false);
-    expect(shortCaptureReason("The capture helper exited with code 3221225477.")).toBe("helper crashed");
-  });
-
   it("keeps the latest checked frame even when the check did not scan", () => {
     const shots = new StateShotBuffer();
     shots.rememberCheck({
@@ -418,7 +408,7 @@ describe("0.5.6 auto watch sequences", () => {
     expect(scans).toBe(4);
   }, 40000);
 
-  it.skipIf(!existsSync(work.ritual))("does not give a manual scan the auto capture grid", async () => {
+  it.skipIf(!existsSync(work.ritual))("does not give a manual scan the auto capture hint grid", async () => {
     const shot = probeOf(work.ritual);
     const grid = locateFavoursGrid(shot.image)!;
     let seen: unknown = "unset";
@@ -445,19 +435,19 @@ describe("0.5.6 auto watch sequences", () => {
     expect(hintsForScan(endAutoCapture(opened.state), "auto").grid).toBeNull();
     const source = readFileSync(new URL("../src/main/index.ts", import.meta.url), "utf8");
     expect(source).toContain("hintsForScan(autoWatch, autoOverlay ? \"auto\" : \"manual\")");
+    expect(source).toContain("calibration.altars?.grid ?? null");
     expect(source).toContain("decideAutoAction");
   }, 30000);
 
-  it("records a successful auto scan before the experimental z-order await", () => {
+  it("records a successful auto scan before the overlay draw yields", () => {
     const source = readFileSync(new URL("../src/main/index.ts", import.meta.url), "utf8");
     const showScan = source.slice(source.indexOf("async showScan(capture, scan)"));
-    const awaitAt = showScan.indexOf("await captureClient.aboveGame");
-    const drawAt = showScan.indexOf("Record the result before the experimental z-order check yields.");
-    expect(awaitAt).toBeGreaterThan(-1);
+    const drawAt = showScan.indexOf("Record the result before the overlay draw yields.");
+    const showAt = showScan.indexOf("overlay?.show(capture, priced");
     expect(drawAt).toBeGreaterThan(-1);
-    expect(drawAt).toBeLessThan(awaitAt);
-    expect(showScan.slice(drawAt, awaitAt)).toContain("autoScanFound = true");
-    expect(showScan.slice(awaitAt)).not.toContain("autoScanFound = true");
+    expect(showAt).toBeGreaterThan(drawAt);
+    expect(showScan.slice(drawAt, showAt)).toContain("autoScanFound = true");
+    expect(source).not.toContain("captureClient");
     const plugin = readFileSync(new URL("../plugins/z-trade-altars/index.cjs", import.meta.url), "utf8");
     expect(plugin).toContain("host.overlay.showScan(capture, scan)");
     expect(plugin).not.toContain("await host.overlay.showScan");

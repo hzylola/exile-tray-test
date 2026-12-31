@@ -5,6 +5,7 @@ import { decodeImage, Raster, Rect } from "../image.js";
 import { formatMatchedPrice, PriceEnd, ratesForLines } from "../matchPrice.js";
 import { OcrEngine } from "../ocr.js";
 import { NO_DATA_LABEL } from "../scan.js";
+import { gridAgreesWithChrome, gridFromFavoursChrome } from "./favoursChrome.js";
 import { cellRect, FavoursGrid, locateFavoursGrid, occupancyMask } from "./grid.js";
 import { CachedIcon, loadIconCache } from "./icons.js";
 import { clearReferenceCache, disambiguateMatch, matchIcon, prepareIcons, referenceSimilarity } from "./match.js";
@@ -72,7 +73,10 @@ const MIN_MULTI_MARGIN = 0.06;
 export async function scanRitualImage(bytes: Buffer, options: RitualScanOptions): Promise<RitualScanResult> {
   const started = Date.now();
   const image = decodeImage(bytes);
-  const grid = usableGrid(image, options.grid) ?? locateFavoursGrid(image);
+  const saved = usableGrid(image, options.grid);
+  const chrome = gridFromFavoursChrome(image);
+  // A saved grid is reused only when it still sits on the Favours chrome.
+  const grid = saved && (!chrome || gridAgreesWithChrome(saved, chrome)) ? saved : locateFavoursGrid(image);
   if (!grid) {
     return emptyResult(image, started, "Ritual Favours window not found", 0);
   }

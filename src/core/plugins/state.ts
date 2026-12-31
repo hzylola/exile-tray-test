@@ -14,7 +14,7 @@ export const BUILTIN_MANIFESTS: PluginManifest[] = [
   {
     id: "awakened-poe-trade",
     name: "Awakened PoE Trade",
-    version: "0.5.7",
+    version: "0.5.8",
     description: "Starts and manages the official Awakened PoE Trade install for Path of Exile. The official app is not modified.",
     apiVersion: 1,
     builtin: true,
@@ -22,7 +22,7 @@ export const BUILTIN_MANIFESTS: PluginManifest[] = [
   {
     id: "exiled-exchange-2",
     name: "Exiled Exchange 2",
-    version: "0.5.7",
+    version: "0.5.8",
     description: "Starts and manages the official Exiled Exchange 2 install for Path of Exile 2. The official app is not modified.",
     apiVersion: 1,
     builtin: true,
@@ -33,7 +33,7 @@ export const CATALOG_MANIFESTS: PluginManifest[] = [
   {
     id: "z-trade-expedition",
     name: "Z Trade: Expedition",
-    version: "0.5.7",
+    version: "0.5.8",
     description: "Reads Runeshape Combinations and Uncharted Waters rumours, then shows cached prices and rumour ranks.",
     apiVersion: 1,
     entry: "index.cjs",
@@ -41,7 +41,7 @@ export const CATALOG_MANIFESTS: PluginManifest[] = [
   {
     id: "z-trade-altars",
     name: "Z Trade: Altars (Beta)",
-    version: "0.5.7",
+    version: "0.5.8",
     description: "Beta. Reads the Ritual Favours window and shows cached prices.",
     apiVersion: 1,
     entry: "index.cjs",

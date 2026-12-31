@@ -1,13 +1,13 @@
 {
   "name": "exile-tray",
-  "version": "0.5.7",
+  "version": "0.5.8",
   "private": true,
   "description": "Windows tray helper with plugins for the official Path of Exile price checkers and local Z Trade reward prices.",
   "main": "dist/main/index.js",
   "author": "Exile Tray",
   "license": "UNLICENSED",
   "scripts": {
-    "build": "node scripts/apply-flavor.mjs && node scripts/build-capture.mjs && tsc -p tsconfig.json && node scripts/copy-static.mjs && tsc -p tsconfig.renderer.json && node scripts/clean-renderer.mjs && node scripts/pack-plugins.mjs",
+    "build": "node scripts/apply-flavor.mjs && tsc -p tsconfig.json && node scripts/copy-static.mjs && tsc -p tsconfig.renderer.json && node scripts/clean-renderer.mjs && node scripts/pack-plugins.mjs",
     "start": "npm run build && electron .",
     "test": "vitest run",
     "recognize": "npm run build && node dist/cli/recognize.js",

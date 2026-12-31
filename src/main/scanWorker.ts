@@ -56,18 +56,6 @@ process.on("message", async (message: ScanMessage) => {
     }
     return;
   }
-  if (message.type === "overlay-shot" && message.imagePath) {
-    try {
-      const { decodeImage, encodePng } = await import("../core/recognition/image.js");
-      const { compositeOverlayBadges } = await import("../core/overlayShot.js");
-      const image = decodeImage(await readFile(message.imagePath));
-      compositeOverlayBadges(image, (message as { badges?: Array<{ anchor: { x: number; y: number }; priceText?: string; sizePx?: number; recommended?: boolean }> }).badges ?? []);
-      send({ type: "overlay-shot-result", requestId: message.requestId, png: encodePng(image).toString("base64") });
-    } catch (error) {
-      send({ type: "scan-error", requestId: message.requestId, message: error instanceof Error ? error.message : String(error) });
-    }
-    return;
-  }
   if ((message.type !== "scan" && message.type !== "scan-ritual" && message.type !== "ritual-present" && message.type !== "scan-logbook") || !message.imagePath) return;
   try {
     if (message.appRoot) process.env.EXILE_APP_ROOT = message.appRoot;

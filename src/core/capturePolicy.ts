@@ -4,12 +4,12 @@ export interface BlankWatch {
   since: number | null;
 }
 
-/** Focus loss, minimize, and a missing window are skips. They do not disable experimental capture. */
+/** Focus loss, minimize, and a missing window are skips. */
 export function isTransientCaptureError(message: string): boolean {
   return /not focused|minimized|too small|not found|not attached|Capture is not attached|game window could not/i.test(message);
 }
 
-/** A single black frame is a skip. Experimental capture fails only after the blank persists. */
+/** A single black frame is a skip. A blank fails only after it persists. */
 export function noteBlankFrame(
   state: BlankWatch,
   blank: boolean,

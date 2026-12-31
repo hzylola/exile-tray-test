@@ -1,4 +1,5 @@
 import { cropRaster, Raster, Rect, resizeBilinear } from "../image.js";
+import { gridAgreesWithChrome, gridFromFavoursChrome } from "./favoursChrome.js";
 
 export const FAVOURS_COLUMNS = 12;
 export const FAVOURS_ROWS = 10;
@@ -23,6 +24,16 @@ export interface FavoursGrid {
  * is bundled; the locator uses only the captured pixels.
  */
 export function locateFavoursGrid(image: Raster): FavoursGrid | null {
+  const lined = locateFavoursGridByLines(image);
+  const chrome = gridFromFavoursChrome(image);
+  // Item icons can hide the left borders and pull the line lock several columns off.
+  // The banner, close button, and tribute squares stay fixed, so a lock that misses them is rejected.
+  if (chrome && lined && gridAgreesWithChrome(lined, chrome)) return lined;
+  if (chrome && gridFits(chrome, image.width, image.height)) return chrome;
+  return lined;
+}
+
+function locateFavoursGridByLines(image: Raster): FavoursGrid | null {
   // An ultrawide or dual-monitor capture puts the inventory on the right.
   // Search each half before the combined frame, whose extra UI keeps the
   // Favours borders from locking or can pull the search onto the inventory.

@@ -15,7 +15,8 @@ function expeditionRegion(image: Raster): boolean {
   if (parchmentShare(image) < 0.32) return false;
   const detected = detectRuneshapePanelDetailed(image).detection;
   if (detected && detected.rows.length >= 2 && detected.headerScore >= 0.2) return true;
-  return rewardBands(image) >= 2 && parchmentShare(image) > 0.4;
+  if (detected && detected.method === "geometry" && detected.rows.length >= 1 && detected.headerScore >= 0.45) return true;
+  return rewardBands(image) >= 1 && parchmentShare(image) > 0.4;
 }
 
 function logbookRegion(image: Raster): boolean {

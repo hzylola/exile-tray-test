@@ -2,7 +2,7 @@ import { cropRaster, decodeImage, Raster, Rect, resizeBilinear } from "./recogni
 import { detectRuneshapePanelDetailed, expectedPanelRect } from "./recognition/panel.js";
 import { findLogbookTooltip } from "./recognition/logbook.js";
 import { locateFavoursGrid } from "./recognition/altars/grid.js";
-import { favoursCues, worldMapCues } from "./windowCues.js";
+import { favoursConfirmed, favoursCues, strongWorldMap, worldMapCues } from "./windowCues.js";
 
 export type RouteKind = "expedition" | "altars" | "logbook" | "none";
 
@@ -83,7 +83,9 @@ function classifyView(small: Raster): RouteDecision {
   // The world map is confirmed before any other target. Uncharted Waters is
   // searched only after that confirmation, and Runes and Altars stay skipped.
   const map = worldMapCues(small);
-  if (map.open) {
+  // A confirmed Favours window beats a backup map hit. WORLD plus the map close button still wins.
+  const favoursBeatsMap = map.open && !strongWorldMap(map) && favoursConfirmed(small);
+  if (map.open && !favoursBeatsMap) {
     const tooltip = findLogbookTooltip(small);
     if (tooltip) {
       return { kind: "logbook", atlas: true, elapsedMs: 0, reason: `Uncharted Waters tooltip (${map.cues.join(", ")})` };
@@ -136,6 +138,8 @@ export function runeshapePresent(image: Raster): boolean {
   const detected = detectRuneshapePanelDetailed(image);
   // Geometry alone is not enough. The header band still has to look like the book.
   if (detected.detection?.method === "geometry" && detected.detection.headerScore >= 0.28 && detected.detection.rows.length >= 2) return true;
+  // One reward row is enough when the book geometry and the parchment header are both strong.
+  if (detected.detection?.method === "geometry" && detected.detection.headerScore >= 0.45 && detected.detection.rows.length >= 1) return true;
   const panel = detected.detection?.panel ?? expectedPanelRect(image);
   if (panelParchmentFraction(image, panel) < 0.35) return false;
   if (!detected.detection) return false;
@@ -165,7 +169,8 @@ function shortRuneshapePresent(image: Raster): boolean {
     if (row && !inBand) bands += 1;
     inBand = row;
   }
-  return bands >= 2;
+  // A single reward row still counts. The parchment gate above keeps map floors out.
+  return bands >= 1;
 }
 
 /** Atlas WORLD header: a short gold caption in the top band of the game view. */

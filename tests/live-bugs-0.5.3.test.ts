@@ -186,7 +186,7 @@ describe("0.5.3 live regressions", () => {
     expect(expeditionWorthDrawing(scan.rows, scan.badges)).toBe(true);
   });
 
-  it("keeps only the last five triggered scans in memory", () => {
+  it("keeps only the most recent triggered scan in memory", () => {
     const buffer = new StateShotBuffer();
     for (let i = 0; i < 6; i++) {
       buffer.push({
@@ -206,7 +206,7 @@ describe("0.5.3 live regressions", () => {
         imageHeight: 1,
       });
     }
-    expect(buffer.snapshot().map((shot) => shot.at)).toEqual(["t1", "t2", "t3", "t4", "t5"]);
+    expect(buffer.snapshot().map((shot) => shot.at)).toEqual(["t5"]);
   });
 
   it("writes a debug recording off the caller and caps picture growth", async () => {
