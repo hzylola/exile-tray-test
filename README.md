@@ -8,8 +8,8 @@ This product isn't affiliated with or endorsed by Grinding Gear Games in any way
 
 Download the latest release from [GitHub Releases](https://github.com/hzylola/exile-tray-test/releases):
 
-- `ExileTrayTest-0.5.6-win-x64.exe` — Setup installer. This build can update itself.
-- `ExileTrayTest-0.5.6-portable.exe` — runs without installing Exile Tray Test. This build checks for updates and opens the release page. It does not replace itself.
+- `ExileTrayTest-0.5.7-win-x64.exe` — Setup installer. This build can update itself.
+- `ExileTrayTest-0.5.7-portable.exe` — runs without installing Exile Tray Test. This build checks for updates and opens the release page. It does not replace itself.
 
 Windows SmartScreen may warn because the files are not signed.
 

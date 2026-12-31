@@ -4,7 +4,7 @@ This product isn't affiliated with or endorsed by Grinding Gear Games in any way
 
 Do these on the Windows 11 computer where you play. The earlier tests were done on another computer, so these steps still need a real check.
 
-1. Install Exile Tray Test 0.5.6 from the GitHub Release, using either the Setup exe or the portable exe. One Exile Tray Test icon should appear near the clock. Awakened PoE Trade and Exiled Exchange 2 will still show their own icons if those apps are running.
+1. Install Exile Tray Test 0.5.7 from the GitHub Release, using either the Setup exe or the portable exe. One Exile Tray Test icon should appear near the clock. Awakened PoE Trade and Exiled Exchange 2 will still show their own icons if those apps are running.
 2. Right-click the Exile Tray Test icon. Confirm the menu has Awakened PoE Trade (PoE 1), Exiled Exchange 2 (PoE 2), Z Trade, Update from poe.ninja, Check for updates, Options, and Quit.
 3. Open Options from that menu. Confirm the tabs General, Awakened PoE Trade, Exiled Exchange 2, Z Trade Expedition, Z Trade Altars (Beta), and Plugins. Experimental version should be unchecked. On Z Trade Expedition, the scan hotkey should be Ctrl+Shift+Q. Click it, press a new combination, and save. A function key such as F6 is allowed. A letter alone is rejected. Restart Exile Tray Test and confirm the new hotkey is still shown. Automatic mode should be on.
 4. In Options, open Currency used to display prices and choose a value, including Chaos + Divine. The list should stay open while the window refreshes. Save, restart Exile Tray Test, and confirm the choice is still selected. The default is Exalted + Chaos + Divine.

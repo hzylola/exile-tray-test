@@ -1,6 +1,6 @@
 # Exile Tray Test plugins
 
-This guide is for a person or an AI coding assistant adding a plugin to Exile Tray Test 0.5.6.
+This guide is for a person or an AI coding assistant adding a plugin to Exile Tray Test 0.5.7.
 
 Exile Tray Test is a small host. Features live in plugins. A plugin can be added, enabled, disabled, or removed without changing the other plugins.
 

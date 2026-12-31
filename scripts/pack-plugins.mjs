@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync, statSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync, statSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { zipDirectory } from "./zip-dir.mjs";
@@ -39,6 +39,7 @@ for (const plugin of plugins) {
   cpSync(source, target, { recursive: true });
   if (plugin.withScanLib) {
     cpSync(join(root, "dist", "core"), join(target, "lib", "core"), { recursive: true });
+    dropFlavorModules(join(target, "lib", "core"));
     copyPackage(join(root, "node_modules", "pngjs"), join(target, "node_modules", "pngjs"));
     copyPackage(join(root, "node_modules", "jpeg-js"), join(target, "node_modules", "jpeg-js"));
   }
@@ -66,4 +67,47 @@ function copyPackage(from, to) {
   if (!existsSync(from)) throw new Error(`Missing ${from}`);
   mkdirSync(dirname(to), { recursive: true });
   cpSync(from, to, { recursive: true });
+}
+
+/** The plugin scan library must not load flavor.js. That module reads the app flavor files, which are not in the plugin folder. */
+function dropFlavorModules(coreDir) {
+  const scanEntry = join(coreDir, "recognition", "scan.js");
+  const reachable = reachableModules(scanEntry);
+  const flavorFile = join(coreDir, "flavor.js");
+  if (reachable.has(flavorFile)) throw new Error("Plugin scan library loads flavor.js.");
+  for (const file of reachable) {
+    const text = readFileSync(file, "utf8");
+    if (/flavor\.js/.test(text)) throw new Error(`${file} reaches flavor from the plugin scan library.`);
+  }
+  for (const file of listJs(coreDir)) {
+    const text = readFileSync(file, "utf8");
+    if (file === flavorFile || /flavor\.js/.test(text)) rmSync(file, { force: true });
+  }
+}
+
+function reachableModules(entry) {
+  const seen = new Set();
+  const stack = [entry];
+  while (stack.length) {
+    const file = stack.pop();
+    if (!file || seen.has(file) || !existsSync(file)) continue;
+    seen.add(file);
+    const text = readFileSync(file, "utf8");
+    for (const spec of text.matchAll(/from ["'](\.[^"']+)["']|require\(["'](\.[^"']+)["']\)/g)) {
+      const rel = spec[1] || spec[2];
+      const resolved = join(dirname(file), rel.endsWith(".js") ? rel : `${rel}.js`);
+      stack.push(resolved);
+    }
+  }
+  return seen;
+}
+
+function listJs(dir) {
+  const found = [];
+  for (const name of readdirSync(dir)) {
+    const path = join(dir, name);
+    if (statSync(path).isDirectory()) found.push(...listJs(path));
+    else if (name.endsWith(".js")) found.push(path);
+  }
+  return found;
 }

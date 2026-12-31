@@ -1,5 +1,3 @@
-import { APP_NAME } from "./flavor.js";
-
 export const DEFAULT_HOTKEY = "Ctrl+Shift+Q";
 
 const MODIFIERS = new Set(["ctrl", "control", "shift", "alt", "meta", "win", "super"]);
@@ -116,7 +114,7 @@ export function validateHotkey(input: string): HotkeyCheck {
     }
     if (key) return fail("Use one key, with optional Ctrl, Shift, or Alt.");
     key = normalizeKey(part);
-    if (!key) return fail(`"${part}" is not a key ${APP_NAME} can register.`);
+    if (!key) return fail(`"${part}" is not a key Exile Tray can register.`);
   }
 
   if (!key) return fail("Press a key together with Ctrl, Shift, or Alt, or press a function key or numpad key.");
