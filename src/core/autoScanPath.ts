@@ -1,6 +1,7 @@
 import { cropRaster, Raster, Rect } from "./recognition/image.js";
 import { cheapTargetFromImage } from "./cheapTarget.js";
 import { findLogbookTooltip } from "./recognition/logbook.js";
+import { altarsCaptureForFrame, altarsRectForGrid } from "./altarsRegion.js";
 import { locateFavoursGrid, FavoursGrid } from "./recognition/altars/grid.js";
 import { detectRuneshapePanelDetailed } from "./recognition/panel.js";
 import { resizeBilinear } from "./recognition/image.js";
@@ -30,14 +31,7 @@ function runesRect(image: Raster): Rect {
 }
 
 function altarsRect(grid: FavoursGrid, image: Raster): Rect {
-  const x = Math.max(0, Math.round(grid.x) - 80);
-  const y = Math.max(0, Math.round(grid.y) - 140);
-  return {
-    x,
-    y,
-    width: Math.min(image.width - x, Math.round(grid.columns * grid.cell) + 220),
-    height: Math.min(image.height - y, Math.round(grid.rows * grid.cell) + 280),
-  };
+  return altarsRectForGrid(grid, image);
 }
 
 /**
@@ -80,14 +74,17 @@ export function planAutoScan(
     };
   }
   if (checked.target === "altars") {
-    const grid = calibration.altars?.grid ?? locateFavoursGrid(image);
+    const chosen = altarsCaptureForFrame(image, calibration.altars);
+    // A saved region that misses the Favours chrome is dropped. Search the full frame again.
+    const grid = chosen?.grid ?? (calibration.altars ? null : locateFavoursGrid(image));
     if (!grid) {
       return { route: "none", capture: "full", rect: null, tooltip: null, grid: null, scanImage: image, origin: { x: 0, y: 0 } };
     }
-    const rect = calibration.altars?.rect ?? altarsRect(grid, image);
+    const reused = Boolean(chosen?.reused);
+    const rect = chosen?.rect ?? altarsRect(grid, image);
     return {
       route: "altars",
-      capture: calibration.altars ? "region" : "full",
+      capture: reused ? "region" : "full",
       rect,
       tooltip: null,
       grid: gridInRegion(grid, rect),

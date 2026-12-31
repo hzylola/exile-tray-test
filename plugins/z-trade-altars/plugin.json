@@ -1,7 +1,7 @@
 {
   "id": "z-trade-altars",
   "name": "Z Trade: Altars (Beta)",
-  "version": "0.5.8",
+  "version": "0.5.9",
   "description": "Beta. Reads the Ritual Favours window and shows cached prices.",
   "apiVersion": 1,
   "entry": "index.cjs"

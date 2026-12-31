@@ -818,13 +818,27 @@ async function handleHotkey(source: "expedition" | "altars" | "shared" | "auto" 
     lastNotice = message;
     showScanStatus(message, session);
     broadcast();
+    finishStartedStateShot(/timed out/i.test(message) ? "timeout" : "not found", message);
   } finally {
     if (scanSessions.finish(session)) {
+      finishStartedStateShot("not found", "scan ended without a result");
       scanLive = false;
       hotkeyActive = false;
       hotkeyCaptureUsed = false;
     }
   }
+}
+
+function finishStartedStateShot(decision: string, reason: string): void {
+  const last = stateShots.snapshot().at(-1);
+  if (!last || last.decision !== "started") return;
+  stateShots.updateLast({
+    decision,
+    reason,
+    overlayVisible: Boolean(overlay?.visible()),
+    stalls: lagMonitor.recent(),
+  });
+  rememberStateDecision(decision, reason, last.route);
 }
 
 function handlersForRoute(route: string | null, source: "expedition" | "altars" | "shared" | "auto"): Array<() => void | Promise<void>> {
@@ -1298,17 +1312,44 @@ function hideAutoOverlay(reason: string): void {
   noteDebugCheck("pixel-miss", "none", null, "hide", { hideReason: reason });
 }
 
-async function altarsCropFromFull(title: string, path: string, rect: { x: number; y: number; width: number; height: number }): Promise<boolean> {
+async function altarsCropFromFull(title: string, path: string, rect: { x: number; y: number; width: number; height: number }): Promise<{ ok: boolean; rect: { x: number; y: number; width: number; height: number } | null }> {
   const fullPath = join(tmpdir(), `exile-tray-altars-full-${process.pid}.png`);
   try {
     const full = await captureFullPng(title, fullPath);
-    await watchInWorker(fullPath, "crop", undefined, { rect, outPath: path });
-    const grid = calibration.altars?.grid ? gridInRegion(calibration.altars.grid, rect) : null;
+    let area = calibration.altars;
+    if (area?.grid) {
+      const fit = await watchInWorker(fullPath, "altars-fit", "altars", { rect: area.rect, grid: area.grid });
+      if (!fit.matches) {
+        logEvent("altars saved region discarded; searching the full window");
+        calibration.altars = null;
+        saveCalibration();
+        area = null;
+      }
+    }
+    if (!area?.grid) {
+      const located = await watchInWorker(fullPath, "locate", "altars");
+      if (!located.region || !located.grid) {
+        if (settings.debugShot) lastRejectedFull = { frame: await readFile(fullPath), width: full.width, height: full.height };
+        return { ok: false, rect: null };
+      }
+      area = {
+        rect: located.region,
+        grid: located.grid,
+        windowWidth: full.width,
+        windowHeight: full.height,
+        dpiScale: full.dpiScale,
+      };
+      calibration.altars = area;
+      saveCalibration();
+    }
+    const useRect = area.rect ?? rect;
+    await watchInWorker(fullPath, "crop", undefined, { rect: useRect, outPath: path });
+    const grid = area.grid ? gridInRegion(area.grid, useRect) : null;
     const matched = grid ? (await watchInWorker(path, "grid", "altars", { grid })).matches : false;
     if (!matched && settings.debugShot) {
       lastRejectedFull = { frame: await readFile(fullPath), width: full.width, height: full.height };
     }
-    return matched;
+    return { ok: matched, rect: matched ? useRect : null };
   } finally {
     removeCaptureFile(fullPath);
   }
@@ -1570,14 +1611,14 @@ async function runConfirmedTarget(check: CheapCheck, info: WatchInfo, started: n
     lastRegionSamples = cropped.samples;
   } else if (check.target === "altars" && check.rect && windowsHost) {
     // Safe Altars reads the full window capture and crops the saved region.
-    const ok = await altarsCropFromFull(title, path, check.rect);
-    if (!ok) {
+    const croppedAltars = await altarsCropFromFull(title, path, check.rect);
+    if (!croppedAltars.ok || !croppedAltars.rect) {
       await rejectAltarsRegion("region failure");
       return;
     }
-    origin = { x: check.rect.x, y: check.rect.y };
-    width = check.rect.width;
-    height = check.rect.height;
+    origin = { x: croppedAltars.rect.x, y: croppedAltars.rect.y };
+    width = croppedAltars.rect.width;
+    height = croppedAltars.rect.height;
     method = "printwindow";
   } else if (check.rect && windowsHost) {
     const captured = await windowsHost.region(title, path, check.rect);
@@ -1663,17 +1704,18 @@ async function recoverFailedAltars(title: string, check: CheapCheck, info: Watch
   const rect = calibration.altars?.rect ?? check.rect;
   if (rect) {
     const path = scanCapturePath(scanSessions.id() + 1);
-    const ok = await altarsCropFromFull(title, path, rect);
-    if (ok) {
+    const croppedAltars = await altarsCropFromFull(title, path, rect);
+    if (croppedAltars.ok && croppedAltars.rect) {
+      const healed = croppedAltars.rect;
       const png = await readFile(path);
       pendingAutoCapture = {
         kind: "altars",
         path,
         capture: {
-          x: info.x + rect.x,
-          y: info.y + rect.y,
-          width: rect.width,
-          height: rect.height,
+          x: info.x + healed.x,
+          y: info.y + healed.y,
+          width: healed.width,
+          height: healed.height,
           path,
           title,
           dpiScale: info.dpiScale,
@@ -1681,7 +1723,7 @@ async function recoverFailedAltars(title: string, check: CheapCheck, info: Watch
       };
       autoWatch = beginAutoCapture(autoWatch, {
         tooltip: null,
-        grid: calibration.altars?.grid ? gridInRegion(calibration.altars.grid, rect) : null,
+        grid: calibration.altars?.grid ? gridInRegion(calibration.altars.grid, healed) : null,
       });
       if (settings.debugShot) pendingShotFrame = png;
       await handleHotkey("auto");
@@ -1740,6 +1782,7 @@ function noteDebugCheck(pixel: string, route: string, changeDistance: number | n
   ocrRows?: string;
   ocrRaw?: string;
 } = {}): void {
+  rememberStateDecision(decision, extra.hideReason ?? extra.cues ?? decision, route);
   if (!debugRecorder.active) return;
   const stalls = lagMonitor.recent(3).map((stall) => `${stall.at} ${stall.durationMs}ms:${stall.activity}`).join(",");
   debugRecorder.noteCheck({
@@ -1752,15 +1795,13 @@ function noteDebugCheck(pixel: string, route: string, changeDistance: number | n
     ...extra,
     focus: extra.focus ?? (adapter?.snapshot().foregroundTitle || "none"),
   });
-  rememberStateDecision(decision, extra.hideReason ?? extra.cues ?? decision, route);
 }
 
 function rememberStateDecision(decision: string, reason: string, route: string): void {
   if (!settings.debugShot) return;
   const rejected = /false-trigger|no tooltip|unconfirmed|region failure|hide/.test(`${decision} ${reason}`);
   const full = rejected && lastRejectedFull ? lastRejectedFull : null;
-  const frame = full?.frame ?? lastProbeFrame;
-  if (!frame) return;
+  const frame = full?.frame ?? lastProbeFrame ?? Buffer.alloc(0);
   stateShots.rememberCheck({
     at: new Date().toISOString(),
     frame,
@@ -1855,7 +1896,7 @@ function startWatchWorker(): void {
   });
 }
 
-function watchInWorker(imagePath: string, type: "watch" | "region" | "locate" | "cheap" | "tooltip" | "crop" | "grid", kind?: string, extra?: Record<string, unknown>): Promise<WatchReply> {
+function watchInWorker(imagePath: string, type: "watch" | "region" | "locate" | "cheap" | "tooltip" | "crop" | "grid" | "altars-fit", kind?: string, extra?: Record<string, unknown>): Promise<WatchReply> {
   startWatchWorker();
   const child = watchWorker;
   if (!child) return Promise.reject(new Error("The screen worker is not running."));
@@ -1864,7 +1905,7 @@ function watchInWorker(imagePath: string, type: "watch" | "region" | "locate" | 
     const timer = setTimeout(() => {
       child.off("message", onMessage);
       reject(new Error("The screen check timed out."));
-    }, type === "locate" ? 15000 : 4000);
+    }, type === "locate" || type === "altars-fit" ? 15000 : 4000);
     const onMessage = (message: { type?: string; requestId?: number; decision?: RouteDecision; hash?: string; samples?: number[]; region?: WatchReply["region"]; grid?: FavoursGrid | null; width?: number; height?: number; elapsedMs?: number; matches?: boolean; target?: string | null; cues?: string; tooltip?: WatchReply["tooltip"]; tooltipSamples?: number[]; message?: string }) => {
       if (message.requestId !== requestId) return;
       child.off("message", onMessage);
@@ -1900,54 +1941,79 @@ async function handleDebugShot(): Promise<void> {
   const folder = join(dataDir(), "debugging");
   mkdirSync(folder, { recursive: true });
   const stamp = new Date().toISOString().replace(/[:.]/g, "-");
+  const failures: string[] = [];
+  let savedCurrent = false;
+  let savedLast = false;
   try {
-    const title = adapter?.snapshot().foregroundTitle ?? "";
-    if (title !== "Path of Exile 2") {
-      throw new Error("Path of Exile 2 is not focused, so the current picture was not captured.");
-    }
-    const shotPath = join(tmpdir(), `exile-tray-state-${process.pid}.png`);
-    const shot = await captureFullPng(title, shotPath);
-    const frame = await readFile(shotPath);
-    removeCaptureFile(shotPath);
     const latest = stateShots.latestCheck();
     const currentBase = join(folder, `state-${stamp}-current`);
-    await writeFile(`${currentBase}.png`, frame);
-    await writeFile(`${currentBase}.txt`, formatCurrentShot(VERSION, {
-      at: new Date().toISOString(),
-      width: shot.width,
-      height: shot.height,
-      route: latest?.route ?? "none",
-      decision: latest?.decision ?? "no check yet",
-      reason: latest?.reason ?? "no check yet",
-    }), "utf8");
+    let currentReport = "";
+    try {
+      const title = adapter?.snapshot().foregroundTitle ?? "";
+      if (title !== "Path of Exile 2") {
+        throw new Error("Path of Exile 2 is not focused, so the current picture was not captured.");
+      }
+      const shotPath = join(tmpdir(), `exile-tray-state-${process.pid}.png`);
+      const shot = await captureFullPng(title, shotPath);
+      const frame = await readFile(shotPath);
+      removeCaptureFile(shotPath);
+      currentReport = formatCurrentShot(VERSION, {
+        at: new Date().toISOString(),
+        width: shot.width,
+        height: shot.height,
+        route: latest?.route ?? "none",
+        decision: latest?.decision ?? "no check yet",
+        reason: latest?.reason ?? "no check yet",
+      });
+      await writeFile(`${currentBase}.png`, frame);
+      await writeFile(`${currentBase}.txt`, currentReport, "utf8");
+      savedCurrent = true;
+    } catch (error) {
+      failures.push(`current: ${error instanceof Error ? error.message : String(error)}`);
+    }
     const last = stateShots.snapshot().at(-1) ?? null;
     const scanBase = join(folder, `state-${stamp}-last-scan`);
-    if (last) {
-      await writeFile(`${scanBase}.png`, last.frame);
-      await writeFile(`${scanBase}.txt`, formatLastScan(last, VERSION), "utf8");
-    } else {
-      await writeFile(`${scanBase}.txt`, [
-        `${APP_NAME} ${VERSION}`,
-        "shot: last-scan",
-        "No scan is held yet.",
-        "",
-      ].join("\n"), "utf8");
-    }
-    lastNotice = last
-      ? `Saved current and last-scan to ${folder}`
-      : `Saved current and last-scan to ${folder}. No scan is held yet.`;
-    logEvent(last ? "state shot saved current and last-scan" : "state shot saved current; no scan held");
-    overlay?.showNotice(lastNotice, 3);
-  } catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
-    lastNotice = message;
-    overlay?.showNotice(`State shot failed. ${message}`, 3);
-    const report = join(folder, `state-${stamp}-error.txt`);
     try {
-      await writeFile(report, formatStateShotError(VERSION, message), "utf8");
+      if (last) {
+        await writeFile(`${scanBase}.png`, last.frame);
+        await writeFile(`${scanBase}.txt`, formatLastScan(last, VERSION), "utf8");
+      } else {
+        await writeFile(`${scanBase}.txt`, [
+          `${APP_NAME} ${VERSION}`,
+          "shot: last-scan",
+          "No scan is held yet.",
+          "",
+        ].join("\n"), "utf8");
+      }
+      savedLast = true;
+    } catch (error) {
+      failures.push(`last-scan: ${error instanceof Error ? error.message : String(error)}`);
+    }
+    if (failures.length) {
+      const note = failures.join("; ");
+      if (savedCurrent && currentReport) {
+        await writeFile(`${currentBase}.txt`, `${currentReport}partial: ${note}\n`, "utf8").catch(() => undefined);
+      }
+      if (savedLast && last) {
+        await writeFile(`${scanBase}.txt`, `${formatLastScan(last, VERSION)}partial: ${note}\n`, "utf8").catch(() => undefined);
+      }
+      await writeFile(join(folder, `state-${stamp}-error.txt`), formatStateShotError(VERSION, note), "utf8").catch(() => undefined);
+    }
+    if (!savedCurrent && !savedLast) {
+      const message = failures.join("; ") || "State shot saved nothing.";
+      lastNotice = message;
+      overlay?.showNotice(`State shot failed. ${message}`, 3);
       logEvent(`state shot failed: ${message}`);
-    } catch {
-      logEvent(`state shot failed: ${message}`);
+    } else if (failures.length) {
+      lastNotice = `Saved part of the state shot to ${folder}. ${failures.join("; ")}`;
+      logEvent(`state shot partial: ${failures.join("; ")}`);
+      overlay?.showNotice(lastNotice, 3);
+    } else {
+      lastNotice = last
+        ? `Saved current and last-scan to ${folder}`
+        : `Saved current and last-scan to ${folder}. No scan is held yet.`;
+      logEvent(last ? "state shot saved current and last-scan" : "state shot saved current; no scan held");
+      overlay?.showNotice(lastNotice, 3);
     }
   } finally {
     stateShotSaving = false;
@@ -1965,8 +2031,15 @@ async function startDebugRecording(): Promise<void> {
   broadcast();
 }
 
-function noteShotResult(scan: { rows?: Array<{ name?: string; cleaned?: string; raw?: string }>; badges?: Array<{ priceText?: string; recommended?: boolean; anchor?: { x: number; y: number }; sizePx?: number }>; found?: boolean; tooltip?: { x: number; y: number; width: number; height: number } | null; timings?: { ocrMs?: number; totalMs?: number } }, decision: string): void {
-  const rows = (scan.rows ?? []).map((row) => row.name || row.cleaned || row.raw || "").filter(Boolean);
+function noteShotResult(scan: { rows?: Array<{ name?: string; cleaned?: string; raw?: string }>; items?: Array<{ name?: string | null; quantity?: number; priceText?: string }>; badges?: Array<{ priceText?: string; recommended?: boolean; anchor?: { x: number; y: number }; sizePx?: number }>; found?: boolean; tooltip?: { x: number; y: number; width: number; height: number } | null; timings?: { ocrMs?: number; totalMs?: number }; elapsedMs?: number }, decision: string): void {
+  const ritualRows = Array.isArray(scan.items)
+    ? scan.items.map((item) => {
+      const name = item.name || "?";
+      const quantity = item.quantity && item.quantity > 1 ? `${item.quantity}x ` : "";
+      return `${quantity}${name} ${item.priceText ?? ""}`.trim();
+    }).filter(Boolean)
+    : [];
+  const rows = ritualRows.length ? ritualRows : (scan.rows ?? []).map((row) => row.name || row.cleaned || row.raw || "").filter(Boolean);
   if (scan.rows?.length || scan.tooltip) {
     const raw = (scan.rows ?? []).map((row) => row.raw || "").join(" | ") || "none";
     logEvent(`ocr rows ${rows.join(" | ") || "none"} raw ${raw} tooltip ${scan.tooltip ? `${scan.tooltip.x},${scan.tooltip.y} ${scan.tooltip.width}x${scan.tooltip.height}` : "none"}`);
@@ -1975,10 +2048,18 @@ function noteShotResult(scan: { rows?: Array<{ name?: string; cleaned?: string; 
       ocrRaw: raw,
     });
   }
-  if (scan.timings) {
+  const scanMs = scan.timings?.totalMs ?? scan.elapsedMs;
+  if (scan.timings || scanMs != null) {
     const previous = stateShots.snapshot().at(-1)?.timings ?? {};
-    stateShots.updateLast({ timings: { ...previous, ocrMs: scan.timings.ocrMs ?? 0, scanMs: scan.timings.totalMs ?? 0 } });
+    stateShots.updateLast({
+      timings: {
+        ...previous,
+        ocrMs: scan.timings?.ocrMs ?? (Array.isArray(scan.items) ? 0 : previous.ocrMs ?? 0),
+        scanMs: scanMs ?? previous.scanMs ?? 0,
+      },
+    });
   }
+  rememberStateDecision(decision, stateShots.snapshot().at(-1)?.reason ?? decision, stateShots.snapshot().at(-1)?.route ?? watchState.lastKind);
   const recommended = (scan.badges ?? []).find((badge) => badge.recommended);
   stateShots.updateLast({
     rows,
@@ -2209,26 +2290,27 @@ async function rescanAltarsAfterReroll(retried: boolean): Promise<void> {
   if (!area || !windowsHost) return;
   const path = scanCapturePath(scanSessions.id() + 1);
   try {
-    const ok = await altarsCropFromFull(title, path, area.rect);
-    if (!ok) throw new Error("Ritual Favours window not found");
+    const croppedAltars = await altarsCropFromFull(title, path, area.rect);
+    if (!croppedAltars.ok || !croppedAltars.rect) throw new Error("Ritual Favours window not found");
+    const healed = calibration.altars ?? { ...area, rect: croppedAltars.rect };
     autoWatch = beginAutoCapture(autoWatch, {
       tooltip: null,
-      grid: area.grid ? gridInRegion(area.grid, area.rect) : null,
+      grid: healed.grid ? gridInRegion(healed.grid, healed.rect) : null,
     });
     const png = await readFile(path);
     lastScanPicture = png;
-    const origin = lastGameWindow ?? { x: 0, y: 0, width: area.windowWidth, height: area.windowHeight };
+    const origin = lastGameWindow ?? { x: 0, y: 0, width: healed.windowWidth, height: healed.windowHeight };
     pendingAutoCapture = {
       kind: "altars",
       path,
       capture: {
-        x: origin.x + area.rect.x,
-        y: origin.y + area.rect.y,
-        width: area.rect.width,
-        height: area.rect.height,
+        x: origin.x + healed.rect.x,
+        y: origin.y + healed.rect.y,
+        width: healed.rect.width,
+        height: healed.rect.height,
         path,
         title,
-        dpiScale: area.dpiScale,
+        dpiScale: healed.dpiScale,
       },
     };
     if (settings.debugShot) pendingShotFrame = png;

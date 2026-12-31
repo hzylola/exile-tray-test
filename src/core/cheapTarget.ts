@@ -52,16 +52,19 @@ export function cheapTargetFromImage(
     }
   }
   if (flags.altarsAuto) {
-    const windowRect = calibration.altars?.rect ?? {
+    const fallback = {
       x: 0,
       y: 0,
       width: Math.round(windowSize.width * 0.92),
       height: Math.round(windowSize.height * 0.82),
     };
-    const rect = scaleRect(windowRect, windowSize, image);
-    const region = cropRaster(image, rect);
-    if (favoursCues(probeFromParts(image.width, image.height, [{ image: region, x: rect.x, y: rect.y }])).open) {
-      return { target: "altars", kind: "altars", cues: favoursCues(probeFromParts(image.width, image.height, [{ image: region, x: rect.x, y: rect.y }])).cues.join(","), rect: windowRect };
+    const saved = calibration.altars?.rect ?? null;
+    const candidates = saved ? [saved, fallback] : [fallback];
+    for (const windowRect of candidates) {
+      const rect = scaleRect(windowRect, windowSize, image);
+      const region = cropRaster(image, rect);
+      const cues = favoursCues(probeFromParts(image.width, image.height, [{ image: region, x: rect.x, y: rect.y }]));
+      if (cues.open) return { target: "altars", kind: "altars", cues: cues.cues.join(","), rect: windowRect };
     }
   }
   return { target: null, kind: "none", cues: map.cues.join(",") || "none", rect: null };

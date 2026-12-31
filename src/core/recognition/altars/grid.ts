@@ -29,8 +29,21 @@ export function locateFavoursGrid(image: Raster): FavoursGrid | null {
   // Item icons can hide the left borders and pull the line lock several columns off.
   // The banner, close button, and tribute squares stay fixed, so a lock that misses them is rejected.
   if (chrome && lined && gridAgreesWithChrome(lined, chrome)) return lined;
+  // A filled first row can lock the borders one cell high, or a few columns off.
+  // The cell size is still right, so shift by whole cells until the lock sits on the chrome.
+  const snapped = chrome && lined ? snapGridToChrome(lined, chrome) : null;
+  if (chrome && snapped && gridFits(snapped, image.width, image.height) && gridAgreesWithChrome(snapped, chrome)) return snapped;
   if (chrome && gridFits(chrome, image.width, image.height)) return chrome;
   return lined;
+}
+
+function snapGridToChrome(lined: FavoursGrid, chrome: FavoursGrid): FavoursGrid | null {
+  if (!(lined.cell > 8)) return null;
+  const dx = Math.round((chrome.x - lined.x) / lined.cell);
+  const dy = Math.round((chrome.y - lined.y) / lined.cell);
+  if (dx === 0 && dy === 0) return null;
+  if (Math.abs(dx) > 4 || Math.abs(dy) > 4) return null;
+  return { ...lined, x: lined.x + dx * lined.cell, y: lined.y + dy * lined.cell };
 }
 
 function locateFavoursGridByLines(image: Raster): FavoursGrid | null {

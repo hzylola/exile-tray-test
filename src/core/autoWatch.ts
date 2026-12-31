@@ -5,6 +5,7 @@ import { FrameSignature, sampleFrame, signatureDistance } from "./frameSignature
 import { FavoursGrid } from "./recognition/altars/grid.js";
 import { cropRaster, Raster, Rect } from "./recognition/image.js";
 import { findLogbookTooltip } from "./recognition/logbook.js";
+import { altarsCaptureForFrame, savedAltarsFitsWindow } from "./altarsRegion.js";
 import { savedGridStillPresent } from "./regionMatch.js";
 import { gridInRegion, pointInRect, rerollButtonRect } from "./rerollButton.js";
 import { emptyTooltipMemory, sameTooltip, TooltipMemory } from "./tooltipWatch.js";
@@ -276,7 +277,14 @@ export async function advanceAutoWatch(
     return { state: next, calibration, fullCaptures };
   }
 
-  const area = calibration.altars;
+  let area = calibration.altars;
+  if (area && !savedAltarsFitsWindow(image, area)) {
+    const recovered = altarsCaptureForFrame(image, null);
+    area = recovered
+      ? { rect: recovered.rect, grid: recovered.grid, windowWidth: image.width, windowHeight: image.height, dpiScale: area.dpiScale }
+      : null;
+    calibration = { altars: area };
+  }
   const cropped = area ? cropRaster(image, area.rect) : image;
   const grid = area?.grid ? gridInRegion(area.grid, area.rect) : null;
   if (area?.grid && grid && !savedGridStillPresent(cropped, grid)) {
@@ -300,7 +308,7 @@ export async function rerollAutoWatch(
   ports: AutoPorts,
   calibration: { altars: SavedArea | null },
 ): Promise<{ state: AutoWatchState; fullCaptures: number }> {
-  const area = calibration.altars;
+  let area = calibration.altars;
   if (!area?.grid) {
     const next = hideAutoWatch(state, "altars scan failed");
     ports.hide();
@@ -311,9 +319,14 @@ export async function rerollAutoWatch(
   for (let attempt = 0; attempt < 2 && !found; attempt++) {
     const image = await ports.full();
     fullCaptures += 1;
+    if (!savedAltarsFitsWindow(image, area)) {
+      const recovered = altarsCaptureForFrame(image, null);
+      if (!recovered) continue;
+      area = { rect: recovered.rect, grid: recovered.grid, windowWidth: image.width, windowHeight: image.height, dpiScale: area.dpiScale };
+    }
     const cropped = cropRaster(image, area.rect);
-    const grid = gridInRegion(area.grid, area.rect);
-    if (!savedGridStillPresent(cropped, grid)) continue;
+    const grid = area.grid ? gridInRegion(area.grid, area.rect) : null;
+    if (!grid || !savedGridStillPresent(cropped, grid)) continue;
     let next = beginAutoCapture(state, { tooltip: null, grid });
     found = await ports.scanAltars(cropped, hintsForScan(next, "auto").grid);
     state = endAutoCapture(next);

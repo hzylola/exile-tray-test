@@ -8,6 +8,8 @@ import { cropRaster, decodeImage, encodePng, Raster } from "../core/recognition/
 import { detectRuneshapePanelDetailed, expectedPanelRect } from "../core/recognition/panel.js";
 import { findLogbookTooltip } from "../core/recognition/logbook.js";
 import { probeTooltip } from "../core/autoWatch.js";
+import { altarsRectForGrid, savedAltarsFitsWindow } from "../core/altarsRegion.js";
+import { gridAgreesWithChrome, gridFromFavoursChrome } from "../core/recognition/altars/favoursChrome.js";
 import { locateFavoursGrid } from "../core/recognition/altars/grid.js";
 import { Rect } from "../core/recognition/image.js";
 import { sampleFrame } from "../core/frameSignature.js";
@@ -141,16 +143,11 @@ process.on("message", (message: WatchMessage) => {
       }
       if (kind === "altars" && favoursCues(image).open) {
         grid = locateFavoursGrid(image);
-        if (grid) {
-          const x = Math.max(0, Math.round(grid.x) - 80);
-          const y = Math.max(0, Math.round(grid.y) - 140);
-          region = {
-            x,
-            y,
-            width: Math.min(image.width - x, Math.round(grid.columns * grid.cell) + 220),
-            height: Math.min(image.height - y, Math.round(grid.rows * grid.cell) + 280),
-          };
-        }
+        const chrome = gridFromFavoursChrome(image);
+        // Save a region only when the grid sits on the Favours chrome.
+        // A line lock on a shifted crop can miss the close button and cut the window off.
+        if (grid && chrome && gridAgreesWithChrome(grid, chrome)) region = altarsRectForGrid(grid, image);
+        else grid = null;
       }
       send({
         type: "watch-result",
@@ -163,6 +160,34 @@ process.on("message", (message: WatchMessage) => {
         width: image.width,
         height: image.height,
         matches: Boolean(region),
+        elapsedMs: 0,
+      });
+    } catch (error) {
+      send({ type: "watch-error", requestId: message.requestId, message: error instanceof Error ? error.message : String(error) });
+    }
+    return;
+  }
+  if (message.type === "altars-fit" && message.imagePath && message.rect && message.grid) {
+    try {
+      const image = decodeImage(readFileSync(message.imagePath));
+      const matches = savedAltarsFitsWindow(image, {
+        rect: message.rect,
+        grid: message.grid,
+        windowWidth: image.width,
+        windowHeight: image.height,
+        dpiScale: 1,
+      });
+      send({
+        type: "watch-result",
+        requestId: message.requestId,
+        decision: { kind: matches ? "altars" : "none", atlas: false, elapsedMs: 0, reason: matches ? "saved altars" : "altars region mismatch" },
+        hash: "",
+        samples: [],
+        region: message.rect,
+        grid: message.grid,
+        width: image.width,
+        height: image.height,
+        matches,
         elapsedMs: 0,
       });
     } catch (error) {
@@ -249,7 +274,8 @@ function regionFor(image: Raster, decision: RouteDecision): Rect | null {
   if (decision.kind === "logbook") return findLogbookTooltip(image);
   if (decision.kind === "altars") {
     const grid = locateFavoursGrid(image);
-    if (grid) {
+    const chrome = gridFromFavoursChrome(image);
+    if (grid && chrome && gridAgreesWithChrome(grid, chrome)) {
       return {
         x: Math.round(grid.x),
         y: Math.round(grid.y),
@@ -257,6 +283,7 @@ function regionFor(image: Raster, decision: RouteDecision): Rect | null {
         height: Math.round(grid.rows * grid.cell),
       };
     }
+    if (grid) return null;
     // A smoothed probe can classify Favours before the cell grid locks.
     return {
       x: Math.round(image.width * 0.18),

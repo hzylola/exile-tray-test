@@ -26,6 +26,8 @@ Version 0.4.1 finds the official checkers from the Windows uninstall registry, S
 
 Version 0.4.2 finds the Runeshape panel from contrast inside the capture, so a darker 1920x1080 client area and a panel with only a few reward rows still read. Each scan writes its size, failure stage, and OCR rows to `exile-tray.log`. If the panel is not found, the capture is kept as `last-failed-scan.png` in the user data folder and is not uploaded. Options keeps unsaved edits until Save, and the scan hotkey is recorded from the physical key.
 
+Version 0.5.9 prices the first Favours cells when the line lock sits one cell high, discards a saved Altars region that no longer matches the window chrome, and finishes every scan in the state shot. A state shot saves each picture it can and notes any part that failed.
+
 Version 0.5.8 saves two state-shot pictures, reads a one-row Runeshape panel, finds Ritual Favours when the left columns are filled, and uses only the safe PrintWindow capture. The experimental capture helper is parked in parked/experimental-capture.
 
 Version 0.5.6 keeps Uncharted Waters badges on the full map frame, rescans Altars only after a reroll click, and leaves the overlay on the game window after a status notice. Safe capture stays the default.
